@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ساخت کانفیگ OpenVPN تانل‌بیر</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1d2330; --muted:#667085; --accent:#e8a200; --accent-d:#b98100; --link:#9a6b00; --border:#d9dde4; --ok:#14804a; --err:#c0392b; --green:#1f9d3f; --red:#d8232a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12151c; --card:#1b1f29; --text:#eceff4; --muted:#9aa3b2; --border:#303645; --link:#f0b429; --ok:#4cc38a; --err:#ff7b6b; --green:#35c25a; --red:#ff4b52; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:Tahoma,"Vazirmatn",system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.7; }
+  main { max-width:460px; margin:0 auto; padding:14px 14px 20px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:2px 0 10px; }
+  h1 { font-size:1.1rem; margin:0; }
+  #lang { width:auto; margin:0; padding:3px 12px; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--text); font-size:.8rem; font-weight:700; cursor:pointer; flex-shrink:0; }
+  #lang:hover { background:var(--card); color:var(--link); border-color:var(--accent); }
+  a { color:var(--link); font-weight:700; text-decoration:none; }
+  a:hover { text-decoration:underline; }
+
+  details { background:var(--card); border:1px solid var(--border); border-radius:12px; margin-bottom:10px; }
+  summary { cursor:pointer; padding:9px 14px; font-weight:700; font-size:.95rem; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"▾"; color:var(--muted); transition:transform .2s; }
+  details[open] summary::after { transform:rotate(180deg); }
+  .steps { padding:0 14px 10px; font-size:.88rem; }
+  .steps p { margin:0 0 8px; }
+  .steps p:last-child { margin-bottom:0; }
+  .steps b { display:block; }
+
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  label { display:block; font-size:.85rem; margin:10px 0 4px; }
+  label:first-child { margin-top:0; }
+  input { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:9px; background:transparent; color:var(--text); font-size:1rem; direction:ltr; text-align:left; }
+  input:focus { outline:2px solid var(--accent); border-color:transparent; }
+  #go { width:100%; margin-top:14px; padding:10px; border:0; border-radius:9px; background:var(--accent); color:#1b1400; font-size:.98rem; font-weight:700; cursor:pointer; }
+  #go:hover { background:var(--accent-d); color:#fff; }
+  #go:disabled { opacity:.55; cursor:wait; }
+  #status { margin-top:8px; min-height:1.4em; font-size:.88rem; }
+  #status.ok { color:var(--ok); } #status.err { color:var(--err); }
+  .note { margin-top:8px; font-size:.78rem; color:var(--muted); line-height:1.6; }
+  .note b { color:var(--text); }
+  .note p { margin:0 0 4px; }
+
+  footer { margin-top:22px; text-align:center; }
+  footer .line { height:2px; width:120px; margin:0 auto 10px; border-radius:2px; background:linear-gradient(90deg,var(--green),var(--border),var(--red)); }
+  footer .slogan { font-size:1.05rem; font-weight:800; letter-spacing:.04em; }
+  footer .w1 { color:var(--green); }
+  footer .w3 { color:var(--red); }
+  footer .dot { color:var(--muted); margin:0 .35em; font-weight:400; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-i18n="h1"></h1>
+    <button id="lang" type="button" aria-label="Language"></button>
+  </header>
+
+  <details>
+    <summary data-i18n="guide"></summary>
+    <div class="steps">
+      <p><b data-i18n="s1t"></b><span data-i18n="s1"></span></p>
+      <p><b data-i18n="s2t"></b><span data-i18n="s2"></span></p>
+      <p><b data-i18n="s3t"></b><span data-i18n="s3"></span></p>
+    </div>
+  </details>
+
+  <form class="card" id="form" autocomplete="off">
+    <label for="user" data-i18n="lUser"></label>
+    <input id="user" type="text" inputmode="email" required>
+    <label for="pass" data-i18n="lPass"></label>
+    <input id="pass" type="password" required>
+    <button id="go" type="submit" data-i18n="btn"></button>
+    <div id="status" role="status"></div>
+    <div class="note">
+      <p><b data-i18n="privB"></b> <span data-i18n="priv"></span> <span id="meta"></span></p>
+      <p><b data-i18n="tipB"></b> <span data-i18n="tip"></span></p>
+    </div>
+  </form>
+
+  <footer>
+    <div class="line"></div>
+    <div class="slogan">
+      <span class="w1" data-i18n="f1"></span><span class="dot">·</span><span data-i18n="f2"></span><span class="dot">·</span><span class="w3" data-i18n="f3"></span>
+    </div>
+  </footer>
+</main>
+
+<script src="jszip.min.js"></script>
+<script>
+const ZIP_PATH = 'data/openvpn.zip';
+const META_PATH = 'data/meta.json';
+
+const L = {
+  fa: {
+    dir: 'rtl', title: 'ساخت کانفیگ OpenVPN تانل‌بیر', switchTo: 'English',
+    h1: 'ساخت کانفیگ OpenVPN تانل‌بیر',
+    guide: 'راهنمایی',
+    s1t: 'قدم اول:',
+    s1: 'در <a href="https://www.tunnelbear.com" target="_blank" rel="noopener">وبسایت تانل بیر</a> با ایمیل‌تان ثبت‌نام کنید. برای افزایش محدودیت حجم ماهانه به ۱۰۰ گیگابایت، لازم است برای ساخت حساب از آی‌پی ایران استفاده کنید؛ می‌توانید از <a href="https://t.me/WarpNG" target="_blank" rel="noopener">وارپ کلودفلر</a> استفاده کنید.',
+    s2t: 'قدم دوم:',
+    s2: 'نام کاربری (ایمیل) و رمز عبور خودتان را اینجا وارد کنید و فایل زیپ کانفیگ‌ها را دریافت کنید.',
+    s3t: 'قدم سوم:',
+    s3: 'فایل زیپ را در کلاینتی که از OpenVPN پشتیبانی می‌کند اضافه کنید. کلاینت پیشنهادی من <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a> است.',
+    lUser: 'نام کاربری (ایمیل) تانل‌بیر', lPass: 'رمز عبور', btn: 'ساخت و دانلود زیپ',
+    privB: 'حریم خصوصی:', priv: 'پردازش کاملاً داخل مرورگر شما انجام می‌شود و نام کاربری و رمز هیچ‌جا ارسال یا ذخیره نمی‌شود.',
+    updated: 'آخرین به‌روزرسانی کانفیگ‌ها: ',
+    tipB: 'نکته:', tip: 'احتمال اتصال به شدت فیلترینگ اینترنت شما بستگی دارد.',
+    f1: 'زن', f2: 'زندگی', f3: 'آزادی',
+    fetching: 'در حال دریافت فایل‌ها...',
+    zipMissing: c => 'فایل زیپ در ریپو پیدا نشد (' + c + ')',
+    noOvpn: 'هیچ فایل ovpn در زیپ نبود.',
+    caMissing: n => 'گواهی CA برای ' + n + ' در زیپ پیدا نشد.',
+    newline: 'نام کاربری و رمز نباید شامل خط جدید باشد.',
+    building: (i, n) => 'در حال ساخت... ' + i + ' از ' + n,
+    done: n => n + ' کانفیگ ساخته شد و دانلود شروع شد.',
+    err: 'خطا: '
+  },
+  en: {
+    dir: 'ltr', title: 'TunnelBear OpenVPN Config Builder', switchTo: 'فارسی',
+    h1: 'TunnelBear OpenVPN Config Builder',
+    guide: 'Guide',
+    s1t: 'Step 1:',
+    s1: ' Sign up on the <a href="https://www.tunnelbear.com" target="_blank" rel="noopener">TunnelBear website</a> with your email. To raise the monthly data limit to 100 GB, you need to use an Iranian IP when creating the account; you can use <a href="https://t.me/WarpNG" target="_blank" rel="noopener">Cloudflare WARP</a> for that.',
+    s2t: 'Step 2:',
+    s2: ' Enter your username (email) and password here and download the zip file of configs.',
+    s3t: 'Step 3:',
+    s3: ' Import the zip into any client that supports OpenVPN. My recommended client is <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a>.',
+    lUser: 'TunnelBear username (email)', lPass: 'Password', btn: 'Build & download zip',
+    privB: 'Privacy:', priv: 'Everything runs entirely in your browser; your username and password are never sent or stored anywhere.',
+    updated: 'Configs last updated: ',
+    tipB: 'Note:', tip: 'Whether you can connect depends heavily on how strongly your internet is filtered.',
+    f1: 'Woman', f2: 'Life', f3: 'Freedom',
+    fetching: 'Fetching files...',
+    zipMissing: c => 'Zip file not found in the repo (' + c + ')',
+    noOvpn: 'No .ovpn files found in the zip.',
+    caMissing: n => 'CA certificate for ' + n + ' was not found in the zip.',
+    newline: 'Username and password must not contain line breaks.',
+    building: (i, n) => 'Building... ' + i + ' of ' + n,
+    done: n => n + ' configs built; download started.',
+    err: 'Error: '
+  }
+};
+
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+let lang = 'fa';
+let metaDate = '';
+
+try { const s = localStorage.getItem('lang'); if (s === 'fa' || s === 'en') lang = s; } catch (_) {}
+
+const t = (k, ...a) => { const v = L[lang][k]; return typeof v === 'function' ? v(...a) : v; };
+function setStatus(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ''; }
+const base = p => p.split('/').pop();
+
+function renderMeta() { $('meta').textContent = metaDate ? t('updated') + metaDate : ''; }
+
+function applyLang() {
+  const d = document.documentElement;
+  d.lang = lang; d.dir = L[lang].dir;
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.innerHTML = t(el.dataset.i18n); });
+  $('lang').textContent = t('switchTo');
+  $('lang').setAttribute('aria-label', lang === 'fa' ? 'Switch to English' : 'تغییر به فارسی');
+  renderMeta();
+  setStatus('');
+}
+
+$('lang').addEventListener('click', () => {
+  lang = lang === 'fa' ? 'en' : 'fa';
+  try { localStorage.setItem('lang', lang); } catch (_) {}
+  applyLang();
+});
+applyLang();
+
+// Show when the stored zip was last refreshed
+fetch(META_PATH, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m => {
+  if (m && m.updated) { metaDate = m.updated; renderMeta(); }
+}).catch(() => {});
+
+function transform(text, user, pass, caPem) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const caLines = caPem.trim().split(/\r?\n/);
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const s = line.trim();
+    if (/^auth-user-pass(\s|$)/.test(s)) {
+      out.push('<auth-user-pass>', user, pass, '</auth-user-pass>');
+    } else if (/^ca\s+\S+/.test(s)) {
+      out.push('<ca>', ...caLines, '</ca>');
+    } else {
+      out.push(line);
+    }
+  }
+  return out.join(eol);
+}
+
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const user = $('user').value.trim();
+  const pass = $('pass').value;
+  if (/[\r\n]/.test(user + pass)) { setStatus(t('newline'), 'err'); return; }
+
+  const btn = $('go');
+  btn.disabled = true;
+  setStatus(t('fetching'));
+  try {
+    const res = await fetch(ZIP_PATH, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(t('zipMissing', res.status));
+    const src = await JSZip.loadAsync(await res.arrayBuffer());
+
+    const files = Object.values(src.files).filter(f => !f.dir);
+    const ovpns = files.filter(f => /\.ovpn$/i.test(f.name) && !f.name.includes('__MACOSX'));
+    if (!ovpns.length) throw new Error(t('noOvpn'));
+
+    const certCache = {};
+    const findCert = async name => {
+      const key = name || '';
+      if (certCache[key] !== undefined) return certCache[key];
+      let f = files.find(x => base(x.name) === base(name));
+      if (!f) f = files.find(x => /\.(crt|pem|cer)$/i.test(x.name));
+      certCache[key] = f ? await f.async('string') : null;
+      return certCache[key];
+    };
+
+    const dst = new JSZip();
+    let done = 0;
+    for (const f of ovpns) {
+      const text = await f.async('string');
+      const m = text.match(/^\s*ca\s+(\S+)/m);
+      const ca = m ? await findCert(m[1]) : null;
+      if (m && !ca) throw new Error(t('caMissing', base(f.name)));
+      dst.file(base(f.name), transform(text, user, pass, ca || ''));
+      setStatus(t('building', ++done, ovpns.length));
+    }
+
+    const blob = await dst.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tunnelbear-ovpn.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    setStatus(t('done', ovpns.length), 'ok');
+  } catch (err) {
+    setStatus(t('err') + err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
