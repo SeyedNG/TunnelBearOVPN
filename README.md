@@ -30,6 +30,7 @@ TunnelBear publishes generic `.ovpn` files that don't contain your login. This t
 - 🌍 **47 locations**, each file named with its country flag (e.g. `TunnelBear Germany 🇩🇪.ovpn`)
 - 🔒 **100% client-side** – your credentials never leave your browser and are never stored
 - 🔄 **Auto-updated** – a GitHub Action refreshes the base configs every month
+- 🧭 **Optional tweaks** – swap domains for IPs and switch UDP → TCP (both on by default)
 - 🌗 Light / dark theme, 🇮🇷 Persian & 🇬🇧 English interface
 
 ## 🚀 How to use
@@ -42,6 +43,17 @@ TunnelBear publishes generic `.ovpn` files that don't contain your login. This t
 > [!NOTE]
 > Whether you can connect depends heavily on how strongly your internet is filtered.
 
+## ⚙️ Options
+
+Both are **enabled by default** and can be unchecked in the web app.
+
+| Option | What it does | When to use it |
+| :-- | :-- | :-- |
+| **Use IP instead of domain** | Replaces the `remote` domain of every config with its IP (resolved monthly by the GitHub Action) | DNS is blocked or tampered with |
+| **Output as TCP** | Changes `proto udp` to `proto tcp` | UDP is throttled/blocked – TCP passes filtering more easily but is slower |
+
+> If the IP list can't be loaded, the domains are simply kept. IPs are resolved from GitHub's servers, so they may occasionally differ from what your own DNS returns.
+
 ## 🔐 Privacy
 
 Everything is processed locally with [JSZip](https://stuk.github.io/jszip/). There is no backend, no analytics and no request that carries your username or password. You can verify this in `index.html`.
@@ -49,16 +61,16 @@ Everything is processed locally with [JSZip](https://stuk.github.io/jszip/). The
 ## 🛠️ How it works
 
 ```
-data/openvpn.zip  ──►  browser (JSZip)  ──►  inject <auth-user-pass> + <ca>  ──►  tunnelbear-ovpn.zip
+data/openvpn.zip + data/ips.json  ──►  browser (JSZip)  ──►  inject <auth-user-pass> + <ca>  ──►  tunnelbear-ovpn.zip
 ```
 
-1. The page downloads `data/openvpn.zip` from this repository.
-2. For every `.ovpn` file it inlines the CA certificate and your credentials.
+1. The page downloads `data/openvpn.zip` (and `data/ips.json`) from this repository.
+2. For every `.ovpn` file it inlines the CA certificate and your credentials, and applies the IP / TCP options.
 3. It renames each file with the country flag and offers the new ZIP for download.
 
 ## ♻️ Auto-update (GitHub Actions)
 
-The workflow [`update-zip.yml`](.github/workflows/update-zip.yml) runs on the 1st of every month (and can be triggered manually). It downloads the latest zip, validates it, replaces `data/openvpn.zip` and writes the date to `data/meta.json`.
+The workflow [`update-zip.yml`](.github/workflows/update-zip.yml) runs on the 1st of every month (and can be triggered manually). It downloads the latest zip, validates it, replaces `data/openvpn.zip`, writes the date to `data/meta.json`, and resolves every `remote` domain to an IP with [`scripts/resolve_ips.py`](scripts/resolve_ips.py) (saved to `data/ips.json`; if a domain fails to resolve, its previous IP is kept).
 
 To use it in your own fork, add a repository variable **`ZIP_URL`** (*Settings → Secrets and variables → Actions → Variables*) pointing to the source zip.
 
@@ -70,7 +82,10 @@ To use it in your own fork, add a repository variable **`ZIP_URL`** (*Settings �
 ├── jszip.min.js          # ZIP library
 ├── data/
 │   ├── openvpn.zip       # base configs + CA certificate
+│   ├── ips.json          # domain → IP map (resolved monthly)
 │   └── meta.json         # last update date
+├── scripts/
+│   └── resolve_ips.py    # resolves remote domains to IPs
 └── .github/workflows/
     └── update-zip.yml    # monthly updater
 ```

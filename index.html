@@ -37,6 +37,9 @@
   label:first-child { margin-top:0; }
   input { width:100%; padding:9px 11px; border:1px solid var(--border); border-radius:9px; background:transparent; color:var(--text); font-size:1rem; direction:ltr; text-align:left; }
   input:focus { outline:2px solid var(--accent); border-color:transparent; }
+  .opts { margin-top:10px; display:flex; flex-direction:column; gap:2px; }
+  label.opt { display:flex; align-items:center; gap:8px; margin:0; font-size:.85rem; cursor:pointer; }
+  label.opt input { width:auto; margin:0; accent-color:var(--accent); cursor:pointer; }
   #go { width:100%; margin-top:14px; padding:10px; border:0; border-radius:9px; background:var(--accent); color:#1b1400; font-size:.98rem; font-weight:700; cursor:pointer; }
   #go:hover { background:var(--accent-d); color:#fff; }
   #go:disabled { opacity:.55; cursor:wait; }
@@ -75,6 +78,10 @@
     <input id="user" type="text" inputmode="email" required>
     <label for="pass" data-i18n="lPass"></label>
     <input id="pass" type="password" required>
+    <div class="opts">
+      <label class="opt"><input id="optIp" type="checkbox" checked><span data-i18n="oIp"></span></label>
+      <label class="opt"><input id="optTcp" type="checkbox" checked><span data-i18n="oTcp"></span></label>
+    </div>
     <button id="go" type="submit" data-i18n="btn"></button>
     <div id="status" role="status"></div>
   </form>
@@ -84,6 +91,7 @@
     <div class="steps info">
       <p><b data-i18n="privB"></b> <span data-i18n="priv"></span></p>
       <p id="meta"></p>
+      <p><b data-i18n="optB"></b> <span data-i18n="optInfo"></span></p>
       <p><b data-i18n="shareB"></b> <span data-i18n="share"></span></p>
       <p><b data-i18n="tipB"></b> <span data-i18n="tip"></span></p>
     </div>
@@ -101,6 +109,7 @@
 <script>
 const ZIP_PATH = 'data/openvpn.zip';
 const META_PATH = 'data/meta.json';
+const IPS_PATH = 'data/ips.json';
 
 const L = {
   fa: {
@@ -116,6 +125,9 @@ const L = {
     lUser: 'نام کاربری (ایمیل) تانل‌بیر', lPass: 'رمز عبور', btn: 'ساخت و دانلود زیپ',
     privB: 'حریم خصوصی:', priv: 'پردازش کاملاً داخل مرورگر شما انجام می‌شود و نام کاربری و رمز هیچ‌جا ارسال یا ذخیره نمی‌شود.',
     updated: 'آخرین به‌روزرسانی کانفیگ‌ها: ',
+    oIp: 'استفاده از IP به‌جای دامین', oTcp: 'خروجی به‌صورت TCP',
+    optB: 'گزینه‌ها:', optInfo: 'گزینه‌ی IP دامین هر سرور را با آی‌پی آن جایگزین می‌کند (مفید وقتی DNS مسدود یا مختل است؛ آی‌پی‌ها ماهانه به‌روز می‌شوند). گزینه‌ی TCP پروتکل را از UDP به TCP تغییر می‌دهد که معمولاً راحت‌تر از فیلترینگ عبور می‌کند، اما کندتر است.',
+    ipsMissing: ' (لیست آی‌پی‌ها در دسترس نبود؛ دامین‌ها نگه داشته شدند.)',
     shareB: 'هشدار:', share: 'فایل خروجی نهایی حاوی نام کاربری و رمز عبور حساب تانل‌بیر شماست؛ پس بهتر است آن را با کسی به اشتراک نگذارید.',
     tipB: 'نکته:', tip: 'احتمال اتصال به شدت فیلترینگ اینترنت شما بستگی دارد.',
     f1: 'زن', f2: 'زندگی', f3: 'آزادی',
@@ -141,6 +153,9 @@ const L = {
     lUser: 'TunnelBear username (email)', lPass: 'Password', btn: 'Build & download zip',
     privB: 'Privacy:', priv: 'Everything runs entirely in your browser; your username and password are never sent or stored anywhere.',
     updated: 'Configs last updated: ',
+    oIp: 'Use IP instead of domain', oTcp: 'Output as TCP',
+    optB: 'Options:', optInfo: 'IP replaces each server domain with its IP address (useful when DNS is blocked or tampered with; IPs are refreshed monthly). TCP switches the protocol from UDP to TCP, which usually passes filtering more easily but is slower.',
+    ipsMissing: ' (IP list unavailable; domains were kept.)',
     shareB: 'Warning:', share: 'The final output file contains your TunnelBear account username and password, so it is best not to share it with anyone.',
     tipB: 'Note:', tip: 'Whether you can connect depends heavily on how strongly your internet is filtered.',
     f1: 'Woman', f2: 'Life', f3: 'Freedom',
@@ -208,16 +223,21 @@ fetch(META_PATH, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(m
   if (m && m.updated) { metaDate = m.updated; renderMeta(); }
 }).catch(() => {});
 
-function transform(text, user, pass, caPem) {
+function transform(text, user, pass, caPem, opts) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const caLines = caPem.trim().split(/\r?\n/);
   const out = [];
   for (const line of text.split(/\r?\n/)) {
     const s = line.trim();
+    let m;
     if (/^auth-user-pass(\s|$)/.test(s)) {
       out.push('<auth-user-pass>', user, pass, '</auth-user-pass>');
     } else if (/^ca\s+\S+/.test(s)) {
       out.push('<ca>', ...caLines, '</ca>');
+    } else if (opts.tcp && (m = s.match(/^proto\s+udp([46]?)$/i))) {
+      out.push('proto tcp' + m[1]);
+    } else if (opts.ips && (m = s.match(/^remote\s+(\S+)(.*)$/)) && opts.ips[m[1]]) {
+      out.push('remote ' + opts.ips[m[1]] + m[2]);
     } else {
       out.push(line);
     }
@@ -235,6 +255,15 @@ $('form').addEventListener('submit', async e => {
   btn.disabled = true;
   setStatus(t('fetching'));
   try {
+    const opts = { tcp: $('optTcp').checked, ips: null };
+    let ipsFailed = false;
+    if ($('optIp').checked) {
+      try {
+        const r = await fetch(IPS_PATH, { cache: 'no-cache' });
+        if (!r.ok) throw 0;
+        opts.ips = await r.json();
+      } catch (_) { ipsFailed = true; }
+    }
     const res = await fetch(ZIP_PATH, { cache: 'no-cache' });
     if (!res.ok) throw new Error(t('zipMissing', res.status));
     const src = await JSZip.loadAsync(await res.arrayBuffer());
@@ -260,7 +289,7 @@ $('form').addEventListener('submit', async e => {
       const m = text.match(/^\s*ca\s+(\S+)/m);
       const ca = m ? await findCert(m[1]) : null;
       if (m && !ca) throw new Error(t('caMissing', base(f.name)));
-      dst.file(outName(f.name), transform(text, user, pass, ca || ''));
+      dst.file(outName(f.name), transform(text, user, pass, ca || '', opts));
       setStatus(t('building', ++done, ovpns.length));
     }
 
@@ -270,7 +299,7 @@ $('form').addEventListener('submit', async e => {
     a.download = 'tunnelbear-ovpn.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    setStatus(t('done', ovpns.length), 'ok');
+    setStatus(t('done', ovpns.length) + (ipsFailed ? t('ipsMissing') : ''), ipsFailed ? '' : 'ok');
   } catch (err) {
     setStatus(t('err') + err.message, 'err');
   } finally {
