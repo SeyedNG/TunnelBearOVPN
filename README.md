@@ -30,7 +30,7 @@ TunnelBear publishes generic `.ovpn` files that don't contain your login. This t
 - 🌍 **47 locations**, each file named with its country flag (e.g. `TunnelBear Germany 🇩🇪.ovpn`)
 - 🔒 **100% client-side** – your credentials never leave your browser and are never stored
 - 🔄 **Auto-updated** – a GitHub Action refreshes the base configs every month
-- 🧭 **Optional tweaks** – swap domains for IPs and switch UDP → TCP (both on by default)
+- 🧭 **Optional tweaks** – IP fallback (always on) and a UDP / TCP choice (TCP by default)
 - 🌗 Light / dark theme, 🇮🇷 Persian & 🇬🇧 English interface
 
 ## 🚀 How to use
@@ -43,23 +43,19 @@ TunnelBear publishes generic `.ovpn` files that don't contain your login. This t
 > [!NOTE]
 > Whether you can connect depends heavily on how strongly your internet is filtered.
 
-## ⚙️ Options
+## ⚙️ Protocol & fallback
 
-Both are **enabled by default** and can be unchecked in the web app.
+- **Protocol: UDP / TCP** – choose in the web app; **TCP is the default** (it usually passes filtering more easily, but is slower). Picking TCP changes `proto udp` to `proto tcp`.
+- **IP fallback (always on)** – every config gets the server's IP in front of its domain. OpenVPN tries the lines top to bottom and, with `connect-timeout 5` and `server-poll-timeout 5`, moves on after 5 seconds:
 
-| Option | What it does | When to use it |
-| :-- | :-- | :-- |
-| **Use IP instead of domain** | Adds IP addresses in front of the `remote` domain of every config, as a fallback chain | DNS is blocked or tampered with |
-| **Output as TCP** | Changes `proto udp` to `proto tcp` | UDP is throttled/blocked – TCP passes filtering more easily but is slower |
+```
+remote <IP from data/ips.json> 443
+remote gr.lazerpenguin.com 443
+connect-timeout 5
+server-poll-timeout 5
+```
 
-**Fallback chain** – each config gets several `remote` lines, which OpenVPN tries top to bottom (with `connect-timeout 5` and `server-poll-timeout 5`, so it moves on after 5 seconds):
-1. 🧑‍💻 **Your own connection** – the page resolves every domain in your browser via DNS-over-HTTPS (Cloudflare, Google, AliDNS; first answer wins).
-2. 🤖 **Monthly script** – the IP saved in `data/ips.json` by the GitHub Action.
-3. 🌐 **Domain** – always kept as the last resort.
-
-Duplicate IPs are removed. Some clients only read the first `remote` line; if yours does, it will still use the highest-priority address.
-
-> Only domain names (never your username or password) are sent to the DoH providers. If those providers are unreachable from your network, the page quietly falls back to the monthly IPs.
+The IPs are resolved monthly by the GitHub Action and saved in `data/ips.json`. If a domain has no IP, only the domain is written. Some clients only read the first `remote` line; if yours does, it will use the IP.
 
 ## 🔐 Privacy
 
@@ -72,7 +68,7 @@ data/openvpn.zip + data/ips.json  ──►  browser (JSZip)  ──►  inject 
 ```
 
 1. The page downloads `data/openvpn.zip` (and `data/ips.json`) from this repository.
-2. For every `.ovpn` file it inlines the CA certificate and your credentials, and applies the IP / TCP options.
+2. For every `.ovpn` file it inlines the CA certificate and your credentials, and applies the protocol / IP options.
 3. It renames each file with the country flag and offers the new ZIP for download.
 
 ## ♻️ Auto-update (GitHub Actions)
