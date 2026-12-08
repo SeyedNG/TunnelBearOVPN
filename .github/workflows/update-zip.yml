@@ -28,6 +28,9 @@ jobs:
           cp /tmp/new.zip data/openvpn.zip
           printf '{"updated":"%s"}\n' "$(date -u +%Y-%m-%d)" > data/meta.json
 
+      - name: Resolve remote domains to IPs
+        run: python3 scripts/resolve_ips.py data/openvpn.zip data/ips.json
+
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
