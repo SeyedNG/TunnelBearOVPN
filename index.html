@@ -121,13 +121,15 @@ const L = {
     s2t: 'قدم دوم:',
     s2: 'نام کاربری (ایمیل) و رمز عبور خودتان را اینجا وارد کنید و فایل زیپ کانفیگ‌ها را دریافت کنید.',
     s3t: 'قدم سوم:',
-    s3: 'فایل زیپ را در کلاینتی که از OpenVPN پشتیبانی می‌کند اضافه کنید. کلاینت پیشنهادی من <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a> است.',
+    s3: 'فایل زیپ را در کلاینتی که از OpenVPN پشتیبانی می‌کند اضافه کنید. کلاینت پیشنهادی من <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a> است. (اگر لوکیشن مورد نظر وصل نمی‌شد گزینه‌ی Auto All servers را هم تست کنید)',
     lUser: 'نام کاربری (ایمیل) تانل‌بیر', lPass: 'رمز عبور', btn: 'ساخت و دانلود زیپ',
     privB: 'حریم خصوصی:', priv: 'پردازش کاملاً داخل مرورگر شما انجام می‌شود و نام کاربری و رمز هیچ‌جا ارسال یا ذخیره نمی‌شود.',
     updated: 'آخرین به‌روزرسانی کانفیگ‌ها: ',
     oIp: 'استفاده از IP به‌جای دامین', oTcp: 'خروجی به‌صورت TCP',
-    optB: 'گزینه‌ها:', optInfo: 'گزینه‌ی IP دامین هر سرور را با آی‌پی آن جایگزین می‌کند (مفید وقتی DNS مسدود یا مختل است؛ آی‌پی‌ها ماهانه به‌روز می‌شوند). گزینه‌ی TCP پروتکل را از UDP به TCP تغییر می‌دهد که معمولاً راحت‌تر از فیلترینگ عبور می‌کند، اما کندتر است.',
-    ipsMissing: ' (لیست آی‌پی‌ها در دسترس نبود؛ دامین‌ها نگه داشته شدند.)',
+    optB: 'گزینه‌ها:', optInfo: 'گزینه‌ی IP به دامین هر سرور، آی‌پی آن را هم اضافه می‌کند (مفید وقتی DNS مسدود یا مختل است؛ آی‌پی‌ها ماهانه به‌روز می‌شوند و کانفیگ به‌ترتیب آی‌پی ریزالو شده با اینترنت شما، آی‌پی ماهانه و در آخر خود دامین را امتحان می‌کند؛ اگر اتصال به هر آدرس تا ۵ ثانیه برقرار نشود به بعدی می‌رود). گزینه‌ی TCP پروتکل را از UDP به TCP تغییر می‌دهد که معمولاً راحت‌تر از فیلترینگ عبور می‌کند، اما کندتر است.',
+    ipsMissing: ' (آی‌پی‌ای پیدا نشد؛ دامین‌ها نگه داشته شدند.)',
+    resolving: 'در حال ریزالو دامین‌ها با اینترنت شما...',
+    userResolved: (k, n) => ' (' + k + ' از ' + n + ' دامین با اینترنت شما ریزالو شد)',
     shareB: 'هشدار:', share: 'فایل خروجی نهایی حاوی نام کاربری و رمز عبور حساب تانل‌بیر شماست؛ پس بهتر است آن را با کسی به اشتراک نگذارید.',
     tipB: 'نکته:', tip: 'احتمال اتصال به شدت فیلترینگ اینترنت شما بستگی دارد.',
     f1: 'زن', f2: 'زندگی', f3: 'آزادی',
@@ -149,13 +151,15 @@ const L = {
     s2t: 'Step 2:',
     s2: ' Enter your username (email) and password here and download the zip file of configs.',
     s3t: 'Step 3:',
-    s3: ' Import the zip into any client that supports OpenVPN. My recommended client is <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a>.',
+    s3: ' Import the zip into any client that supports OpenVPN. My recommended client is <a href="https://github.com/CluvexStudio/ZedSecure" target="_blank" rel="noopener">ZedSecure</a>. (If the location you want doesn\'t connect, also try the Auto All servers option.)',
     lUser: 'TunnelBear username (email)', lPass: 'Password', btn: 'Build & download zip',
     privB: 'Privacy:', priv: 'Everything runs entirely in your browser; your username and password are never sent or stored anywhere.',
     updated: 'Configs last updated: ',
     oIp: 'Use IP instead of domain', oTcp: 'Output as TCP',
-    optB: 'Options:', optInfo: 'IP replaces each server domain with its IP address (useful when DNS is blocked or tampered with; IPs are refreshed monthly). TCP switches the protocol from UDP to TCP, which usually passes filtering more easily but is slower.',
-    ipsMissing: ' (IP list unavailable; domains were kept.)',
+    optB: 'Options:', optInfo: 'IP adds the IP addresses of each server in front of its domain (useful when DNS is blocked or tampered with; IPs are refreshed monthly, and each config tries, in order, the IP resolved on your connection, the monthly IP, then the domain itself; if an address does not connect within 5 seconds it moves to the next). TCP switches the protocol from UDP to TCP, which usually passes filtering more easily but is slower.',
+    ipsMissing: ' (No IPs found; domains were kept.)',
+    resolving: 'Resolving domains with your connection...',
+    userResolved: (k, n) => ' (' + k + ' of ' + n + ' domains resolved with your connection)',
     shareB: 'Warning:', share: 'The final output file contains your TunnelBear account username and password, so it is best not to share it with anyone.',
     tipB: 'Note:', tip: 'Whether you can connect depends heavily on how strongly your internet is filtered.',
     f1: 'Woman', f2: 'Life', f3: 'Freedom',
@@ -236,13 +240,47 @@ function transform(text, user, pass, caPem, opts) {
       out.push('<ca>', ...caLines, '</ca>');
     } else if (opts.tcp && (m = s.match(/^proto\s+udp([46]?)$/i))) {
       out.push('proto tcp' + m[1]);
-    } else if (opts.ips && (m = s.match(/^remote\s+(\S+)(.*)$/)) && opts.ips[m[1]]) {
-      out.push('remote ' + opts.ips[m[1]] + m[2]);
+    } else if (opts.ips && (m = s.match(/^remote\s+(\S+)(.*)$/)) && opts.ips[m[1]] && opts.ips[m[1]].length) {
+      // fallback chain, tried top to bottom: user-resolved IP, script IP, then the domain itself
+      for (const ip of opts.ips[m[1]]) out.push('remote ' + ip + m[2]);
+      out.push(line, 'connect-timeout 5', 'server-poll-timeout 5');
     } else {
       out.push(line);
     }
   }
   return out.join(eol);
+}
+
+// Resolve a domain with the user's own connection via DNS-over-HTTPS (first provider to answer wins)
+const DOH = [
+  n => ['https://cloudflare-dns.com/dns-query?name=' + n + '&type=A', { accept: 'application/dns-json' }],
+  n => ['https://dns.google/resolve?name=' + n + '&type=A', {}],
+  n => ['https://dns.alidns.com/resolve?name=' + n + '&type=A', {}]
+];
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+async function dohOne(mk, name) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const [url, headers] = mk(encodeURIComponent(name));
+    const r = await fetch(url, { headers, signal: ctl.signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('http');
+    const j = await r.json();
+    const a = (j.Answer || []).find(x => x.type === 1 && IPV4.test(x.data));
+    if (!a) throw new Error('none');
+    return a.data;
+  } finally { clearTimeout(timer); }
+}
+async function resolveHosts(hosts) {
+  const out = {};
+  const queue = [...hosts];
+  const worker = async () => {
+    for (let h; (h = queue.shift()) !== undefined;) {
+      try { out[h] = await Promise.any(DOH.map(mk => dohOne(mk, h))); } catch (_) {}
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  return out;
 }
 
 $('form').addEventListener('submit', async e => {
@@ -256,13 +294,12 @@ $('form').addEventListener('submit', async e => {
   setStatus(t('fetching'));
   try {
     const opts = { tcp: $('optTcp').checked, ips: null };
-    let ipsFailed = false;
+    let repoIps = {};
     if ($('optIp').checked) {
       try {
         const r = await fetch(IPS_PATH, { cache: 'no-cache' });
-        if (!r.ok) throw 0;
-        opts.ips = await r.json();
-      } catch (_) { ipsFailed = true; }
+        if (r.ok) repoIps = await r.json();
+      } catch (_) {}
     }
     const res = await fetch(ZIP_PATH, { cache: 'no-cache' });
     if (!res.ok) throw new Error(t('zipMissing', res.status));
@@ -282,10 +319,23 @@ $('form').addEventListener('submit', async e => {
       return certCache[key];
     };
 
+    const texts = await Promise.all(ovpns.map(f => f.async('string')));
+
+    let userIps = {}, hosts = [];
+    if ($('optIp').checked) {
+      hosts = [...new Set(texts.map(x => (x.match(/^\s*remote\s+(\S+)/m) || [])[1]).filter(h => h && !IPV4.test(h)))];
+      setStatus(t('resolving'));
+      userIps = await resolveHosts(hosts);
+      // order of priority: the user's own resolution, then the monthly script's IP (duplicates removed)
+      opts.ips = {};
+      for (const h of hosts) opts.ips[h] = [...new Set([userIps[h], repoIps[h]].filter(Boolean))];
+    }
+    const ipsFailed = $('optIp').checked && !Object.values(opts.ips).some(l => l.length);
+
     const dst = new JSZip();
     let done = 0;
-    for (const f of ovpns) {
-      const text = await f.async('string');
+    for (const [i, f] of ovpns.entries()) {
+      const text = texts[i];
       const m = text.match(/^\s*ca\s+(\S+)/m);
       const ca = m ? await findCert(m[1]) : null;
       if (m && !ca) throw new Error(t('caMissing', base(f.name)));
@@ -299,7 +349,8 @@ $('form').addEventListener('submit', async e => {
     a.download = 'tunnelbear-ovpn.zip';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    setStatus(t('done', ovpns.length) + (ipsFailed ? t('ipsMissing') : ''), ipsFailed ? '' : 'ok');
+    const nUser = Object.keys(userIps).length;
+    setStatus(t('done', ovpns.length) + (ipsFailed ? t('ipsMissing') : hosts.length ? t('userResolved', nUser, hosts.length) : ''), ipsFailed ? '' : 'ok');
   } catch (err) {
     setStatus(t('err') + err.message, 'err');
   } finally {

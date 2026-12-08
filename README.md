@@ -49,10 +49,17 @@ Both are **enabled by default** and can be unchecked in the web app.
 
 | Option | What it does | When to use it |
 | :-- | :-- | :-- |
-| **Use IP instead of domain** | Replaces the `remote` domain of every config with its IP (resolved monthly by the GitHub Action) | DNS is blocked or tampered with |
+| **Use IP instead of domain** | Adds IP addresses in front of the `remote` domain of every config, as a fallback chain | DNS is blocked or tampered with |
 | **Output as TCP** | Changes `proto udp` to `proto tcp` | UDP is throttled/blocked – TCP passes filtering more easily but is slower |
 
-> If the IP list can't be loaded, the domains are simply kept. IPs are resolved from GitHub's servers, so they may occasionally differ from what your own DNS returns.
+**Fallback chain** – each config gets several `remote` lines, which OpenVPN tries top to bottom (with `connect-timeout 5` and `server-poll-timeout 5`, so it moves on after 5 seconds):
+1. 🧑‍💻 **Your own connection** – the page resolves every domain in your browser via DNS-over-HTTPS (Cloudflare, Google, AliDNS; first answer wins).
+2. 🤖 **Monthly script** – the IP saved in `data/ips.json` by the GitHub Action.
+3. 🌐 **Domain** – always kept as the last resort.
+
+Duplicate IPs are removed. Some clients only read the first `remote` line; if yours does, it will still use the highest-priority address.
+
+> Only domain names (never your username or password) are sent to the DoH providers. If those providers are unreachable from your network, the page quietly falls back to the monthly IPs.
 
 ## 🔐 Privacy
 
