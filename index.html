@@ -28,6 +28,9 @@
   .steps p { margin:0 0 8px; }
   .steps p:last-child { margin-bottom:0; }
   .steps b { display:block; }
+  .more { margin-top:10px; margin-bottom:0; }
+  .info { color:var(--muted); font-size:.82rem; line-height:1.7; }
+  .info b { display:inline; color:var(--text); }
 
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
   label { display:block; font-size:.85rem; margin:10px 0 4px; }
@@ -74,11 +77,16 @@
     <input id="pass" type="password" required>
     <button id="go" type="submit" data-i18n="btn"></button>
     <div id="status" role="status"></div>
-    <div class="note">
-      <p><b data-i18n="privB"></b> <span data-i18n="priv"></span> <span id="meta"></span></p>
+  </form>
+
+  <details class="more">
+    <summary data-i18n="more"></summary>
+    <div class="steps info">
+      <p><b data-i18n="privB"></b> <span data-i18n="priv"></span></p>
+      <p id="meta"></p>
       <p><b data-i18n="tipB"></b> <span data-i18n="tip"></span></p>
     </div>
-  </form>
+  </details>
 
   <footer>
     <div class="line"></div>
@@ -97,7 +105,7 @@ const L = {
   fa: {
     dir: 'rtl', title: 'ساخت کانفیگ OpenVPN تانل‌بیر', switchTo: 'English',
     h1: 'ساخت کانفیگ OpenVPN تانل‌بیر',
-    guide: 'راهنمایی',
+    guide: 'راهنمایی', more: 'اطلاعات بیشتر',
     s1t: 'قدم اول:',
     s1: 'در <a href="https://www.tunnelbear.com" target="_blank" rel="noopener">وبسایت تانل بیر</a> با ایمیل‌تان ثبت‌نام کنید. برای افزایش محدودیت حجم ماهانه به ۱۰۰ گیگابایت، لازم است برای ساخت حساب از آی‌پی ایران استفاده کنید؛ می‌توانید از <a href="https://t.me/WarpNG" target="_blank" rel="noopener">وارپ کلودفلر</a> استفاده کنید.',
     s2t: 'قدم دوم:',
@@ -121,7 +129,7 @@ const L = {
   en: {
     dir: 'ltr', title: 'TunnelBear OpenVPN Config Builder', switchTo: 'فارسی',
     h1: 'TunnelBear OpenVPN Config Builder',
-    guide: 'Guide',
+    guide: 'Guide', more: 'More info',
     s1t: 'Step 1:',
     s1: ' Sign up on the <a href="https://www.tunnelbear.com" target="_blank" rel="noopener">TunnelBear website</a> with your email. To raise the monthly data limit to 100 GB, you need to use an Iranian IP when creating the account; you can use <a href="https://t.me/WarpNG" target="_blank" rel="noopener">Cloudflare WARP</a> for that.',
     s2t: 'Step 2:',
@@ -143,6 +151,23 @@ const L = {
     err: 'Error: '
   }
 };
+
+const CC = {
+  'Argentina':'AR','Australia':'AU','Austria':'AT','Belgium':'BE','Brazil':'BR','Bulgaria':'BG','Canada':'CA','Chile':'CL',
+  'Colombia':'CO','Cyprus':'CY','Czech Republic':'CZ','Denmark':'DK','Finland':'FI','France':'FR','Germany':'DE','Greece':'GR',
+  'Hungary':'HU','Ireland':'IE','Italy':'IT','Japan':'JP','Kenya':'KE','Latvia':'LV','Lithuania':'LT','Malaysia':'MY',
+  'Mexico':'MX','Moldova':'MD','Netherlands':'NL','New Zealand':'NZ','Nigeria':'NG','Norway':'NO','Peru':'PE','Poland':'PL',
+  'Portugal':'PT','Romania':'RO','Serbia':'RS','Singapore':'SG','Slovenia':'SI','South Africa':'ZA','South Korea':'KR',
+  'Spain':'ES','Sweden':'SE','Switzerland':'CH','Taiwan':'TW','United Kingdom':'GB',
+  'United States Central':'US','United States East':'US','United States West':'US'
+};
+const flagOf = cc => String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0)));
+// "TunnelBear Chile.ovpn" -> "TunnelBear Chile 🇨🇱.ovpn" (also fixes ".ovpn.txt")
+function outName(file) {
+  const name = base(file).replace(/\.ovpn(\.txt)?$/i, '');
+  const country = name.replace(/^TunnelBear\s+/i, '');
+  return (CC[country] ? name + ' ' + flagOf(CC[country]) : name) + '.ovpn';
+}
 
 const $ = id => document.getElementById(id);
 const statusEl = $('status');
@@ -212,7 +237,7 @@ $('form').addEventListener('submit', async e => {
     const src = await JSZip.loadAsync(await res.arrayBuffer());
 
     const files = Object.values(src.files).filter(f => !f.dir);
-    const ovpns = files.filter(f => /\.ovpn$/i.test(f.name) && !f.name.includes('__MACOSX'));
+    const ovpns = files.filter(f => /\.ovpn(\.txt)?$/i.test(f.name) && !f.name.includes('__MACOSX'));
     if (!ovpns.length) throw new Error(t('noOvpn'));
 
     const certCache = {};
@@ -232,7 +257,7 @@ $('form').addEventListener('submit', async e => {
       const m = text.match(/^\s*ca\s+(\S+)/m);
       const ca = m ? await findCert(m[1]) : null;
       if (m && !ca) throw new Error(t('caMissing', base(f.name)));
-      dst.file(base(f.name), transform(text, user, pass, ca || ''));
+      dst.file(outName(f.name), transform(text, user, pass, ca || ''));
       setStatus(t('building', ++done, ovpns.length));
     }
 
